@@ -308,16 +308,16 @@ def Finite.functions
   f1s.map fun f =>
     fun (x, y) =>
       f x y
-    | .arr t1 t2 =>
-      let args := t1.enumerate
-      let base :=
-        results.map fun r =>
-          fun _ => r
-      args.foldr
-        (fun arg rest =>
-          (t2.functions rest).map fun more =>
-            fun f => more (f arg) f)
-        base
+| .arr t1 t2 =>
+  let args := t1.enumerate
+  let base :=
+    results.map fun r =>
+      fun _ => r
+  args.foldr
+    (fun arg rest =>
+      (t2.functions rest).map fun more =>
+        fun f => more (f arg) f)
+    base
 ```
 
 
