@@ -13,7 +13,9 @@ set_option verso.exampleModule "Examples.Classes"
 set_option pp.rawOnError true
 
 #doc (Manual) "Arrays and Indexing" =>
-
+%%%
+tag := "arrays-and-indexing"
+%%%
 
 The {ref "props-proofs-indexing"}[Interlude] describes how to use indexing notation in order to look up entries in a list by their position.
 This syntax is also governed by a type class, and it can be used for a variety of different types.

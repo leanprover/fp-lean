@@ -320,10 +320,15 @@ One way to improve it is to instruct Lean to write the {anchorName Subschema}`Su
 This can be done using the tactic feature that was introduced in {ref "props-proofs-indexing"}[the Interlude on propositions and proofs].
 That interlude uses {kw}`by decide` and {kw}`by simp` to provide evidence of various propositions.
 
-In this context, two tactics are useful:
+:::paragraph
+In this context, four tactics are useful:
  * The {kw}`constructor` tactic instructs Lean to solve the problem using the constructor of a datatype.
+ * The {kw}`apply` tactic solves the problem using a constructor or function whose return type matches, creating new goals for any missing arguments.
+ * The {kw}`first` tactic attempts a sequence of tactics, one after the other, until one succeeds.
  * The {kw}`repeat` tactic instructs Lean to repeat a tactic over and over until it either fails or the proof is finished.
+:::
 
+:::paragraph
 In the next example, {kw}`by constructor` has the same effect as just writing {anchorName peakDiarySub}`.nil` would have:
 
 ```anchor emptySub
@@ -373,8 +378,16 @@ unsolved goals
 case a
 ⊢ Subschema [] peak
 ```
-A fourth instance of {kw}`constructor` solves the {anchorTerm SubschemaNames}`Subschema peak []` goal:
+The success of the third {kw}`constructor` was a matter of luck.
+Nothing about {anchorName SubschemaNames}`HasCol.here` requires that it point at the _first_ occurrence of the column, and nothing rules out duplicates.
+Thus, Lean also emits a warning:
+```anchorWarning notDone3
+Tactic `constructor` applied constructor `HasCol.here`, but `HasCol.there` also matches the goal.
 
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+```
+A fourth instance of {kw}`constructor` solves the {anchorTerm SubschemaNames}`Subschema [] peak` goal, while still including a warning on the third instance:
 ```anchor notDone4
 example : Subschema [⟨"location", .string⟩] peak := by
   constructor
@@ -383,28 +396,92 @@ example : Subschema [⟨"location", .string⟩] peak := by
   constructor
 ```
 Indeed, a version written without the use of tactics has four constructors:
-
 ```anchor notDone5
 example : Subschema [⟨"location", .string⟩] peak :=
   .cons (.there .here) .nil
 ```
+:::
 
 Instead of experimenting to find the right number of times to write {kw}`constructor`, the {kw}`repeat` tactic can be used to ask Lean to just keep trying {kw}`constructor` as long as it keeps making progress:
 
 ```anchor notDone6
 example : Subschema [⟨"location", .string⟩] peak := by repeat constructor
 ```
-This more flexible version also works for more interesting {anchorName Subschema}`Subschema` problems:
+
+However, this approach relies on the order in which Lean selects constructors.
+The process is {deftech}_greedy_: it selects the first constructor that might work, and does not backtrack.
+Greedy strategies are not inherently bad, but they are sensitive to ordering.
+Rearranging the constructors in the definition of {anchorName HasCol}`HasCol` could cause Lean to try {anchorName SubschemaNames}`HasCol.there` first, and the proof would fail.
+
+Rather than relying on the order in which constructors are defined in the declaration, it's more robust to provide a _specific_ ordering.
+The {kw}`first` tactic, which tries its tactic arguments in order until one succeeds, can be used to specify the order in which constructors are attempted.
+Each of its alternatives is preceded by {anchorTerm notDone7}`|`:
+```anchor notDone7
+example : Subschema [⟨"location", .string⟩] peak := by
+  repeat
+    first
+      | apply Subschema.nil
+      | apply Subschema.cons
+      | apply HasCol.here
+      | apply HasCol.there
+```
+
+:::paragraph
+Using {kw}`repeat` and {kw}`first` this way also works for more interesting {anchorName Subschema}`Subschema` problems:
 
 ```anchor subschemata
-example : Subschema travelDiary peak := by repeat constructor
+example : Subschema travelDiary peak := by
+  repeat
+    first
+      | apply Subschema.nil
+      | apply Subschema.cons
+      | apply HasCol.here
+      | apply HasCol.there
 
-example : Subschema travelDiary waterfall := by repeat constructor
+example : Subschema travelDiary waterfall := by
+  repeat
+    first
+      | apply Subschema.nil
+      | apply Subschema.cons
+      | apply HasCol.here
+      | apply HasCol.there
 ```
+:::
 
 The approach of blindly trying constructors until something works is not very useful for types like {anchorName Naturals}`Nat` or {anchorTerm misc}`List Bool`.
 Just because an expression has type {anchorName Naturals}`Nat` doesn't mean that it's the _correct_ {anchorName Naturals}`Nat`, after all.
-But types like {anchorName HasCol}`HasCol` and {anchorName Subschema}`Subschema` are sufficiently constrained by their indices that only one constructor will ever be applicable, which means that the contents of the program itself are less interesting, and a computer can pick the correct one.
+But types like {anchorName HasCol}`HasCol` and {anchorName Subschema}`Subschema` are sufficiently constrained by their indices that there's a clear correct choice: the first match.
+This means that the contents of the program itself are less interesting, and a computer can pick the correct one.
+
+:::paragraph
+A Lean feature called {deftech}_macros_ can be used to eliminate the boilerplate of listing fallbacks.
+A macro adds new syntax to Lean and specifies a translation from the new syntax to already-existing syntax.
+This declaration creates a new tactic called {kw}`has_col`:
+```anchor hasColMacro
+macro "has_col" : tactic =>
+  `(tactic| repeat first | apply HasCol.here | apply HasCol.there)
+```
+It states that Lean should replace {kw}`has_col` with {anchorTerm hasColMacro}`repeat first | apply HasCol.here | apply HasCol.there`.
+Similarly, this declaration creates a new tactic called {kw}`subschema` that uses the constructors of both {anchorName Subschema}`Subschema` and {anchorName SubschemaNames}`HasCol`, preferring {anchorName SubschemaNames}`HasCol.here` over {anchorName SubschemaNames}`HasCol.there`:
+```anchor subschemaMacro
+macro "subschema" : tactic =>
+  `(tactic|
+    repeat
+      first
+        | apply Subschema.nil
+        | apply Subschema.cons
+        | apply HasCol.here
+        | apply HasCol.there)
+```
+These tactics can be used to solve the same kinds of problems as {kw}`repeat constructor`:
+```anchor subschemataTactics
+example : Subschema travelDiary peak := by subschema
+
+example : Subschema travelDiary waterfall := by subschema
+```
+Lean macros are a bit like C preprocessor macros, except they are better integrated into the language and they automatically avoid some of the pitfalls of CPP.
+In fact, they are very closely related to macros in Scheme and Racket.
+:::
 
 If one schema is a subschema of another, then it is also a subschema of the larger schema extended with an additional column.
 This fact can be captured as a function definition.
@@ -477,24 +554,24 @@ inductive DBExpr (s : Schema) : DBType → Type where
 The {anchorName DBExpr}`col` constructor represents a reference to a column in the database.
 The {anchorName DBExpr}`eq` constructor compares two expressions for equality, {anchorName DBExpr}`lt` checks whether one is less than the other, {anchorName DBExpr}`and` is Boolean conjunction, and {anchorName DBExpr}`const` is a constant value of some type.
 
+:::paragraph
 For example, an expression in {anchorName peak}`peak` that checks whether the {lit}`elevation` column is greater than 1000 and the location is {anchorTerm mountainDiary}`"Denmark"` can be written:
 
 ```anchor tallDk
 def tallInDenmark : DBExpr peak .bool :=
-  .and (.lt (.const 1000) (.col "elevation" (by repeat constructor)))
-       (.eq (.col "location" (by repeat constructor)) (.const "Denmark"))
+  .and (.lt (.const 1000) (.col "elevation" (by has_col)))
+       (.eq (.col "location" (by has_col)) (.const "Denmark"))
 ```
 This is somewhat noisy.
-In particular, references to columns contain boilerplate calls to {anchorTerm tallDk}`by repeat constructor`.
-A Lean feature called _macros_ can help make expressions easier to read by eliminating this boilerplate:
+In particular, references to columns contain boilerplate calls to {anchorTerm tallDk}`by has_col`.
+Once again, {tech}[macros] can help make expressions easier to read by eliminating this boilerplate:
 
 ```anchor cBang
-macro "c!" n:term : term => `(DBExpr.col $n (by repeat constructor))
+macro "c!" n:term : term => `(DBExpr.col $n (by has_col))
 ```
 This declaration adds the {kw}`c!` keyword to Lean, and instructs Lean to replace any instance of {kw}`c!` followed by an expression with the corresponding {anchorTerm cBang}`DBExpr.col` construction.
 Here, {anchorName cBang}`term` stands for Lean expressions, rather than commands, tactics, or some other part of the language.
-Lean macros are a bit like C preprocessor macros, except they are better integrated into the language and they automatically avoid some of the pitfalls of CPP.
-In fact, they are very closely related to macros in Scheme and Racket.
+:::
 
 With this macro, the expression can be much easier to read:
 
@@ -767,7 +844,7 @@ open Query in
 def example1 :=
   table mountainDiary |>.select
   (.lt (.const 500) (c! "elevation")) |>.project
-  [⟨"elevation", .int⟩] (by repeat constructor)
+  [⟨"elevation", .int⟩] (by subschema)
 ```
 
 Executing it returns the expected list of integers:
@@ -789,7 +866,7 @@ def example2 :=
   mountain.product waterfall (by decide)
     |>.select (.eq (c! "mountain.location") (c! "waterfall.location"))
     |>.project [⟨"mountain.name", .string⟩, ⟨"waterfall.name", .string⟩]
-      (by repeat constructor)
+      (by subschema)
 ```
 Because the example data includes only waterfalls in the USA, executing the query returns pairs of mountains and waterfalls in the US:
 ```anchor Query2Exec
@@ -814,10 +891,10 @@ open Query in
 def example2 :=
   let mountains := table mountainDiary |>.prefixWith "mountain"
   let waterfalls := table waterfallDiary |>.prefixWith "waterfall"
-  mountains.product waterfalls (by simp)
+  mountains.product waterfalls (by decide)
     |>.select (.eq (c! "location") (c! "waterfall.location"))
     |>.project [⟨"mountain.name", .string⟩, ⟨"waterfall.name", .string⟩]
-      (by repeat constructor)
+      (by subschema)
 ```
 This is excellent feedback!
 On the other hand, the text of the error message is quite difficult to act on:
@@ -837,7 +914,7 @@ def example2 :=
   mountains.product waterfalls (by decide)
     |>.select (.eq (c! "mountain.location") (c! "waterfall.location"))
     |>.project [⟨"mountain.name", .string⟩, ⟨"waterfall.name", .string⟩]
-      (by repeat constructor)
+      (by subschema)
 ```
 This error message is more helpful:
 ```anchorError QueryOops2
@@ -892,8 +969,8 @@ What is the result of asking Lean to find values of the following types using {k
  * {anchorName Naturals}`Nat`
  * {anchorTerm misc}`List Nat`
  * {anchorTerm misc}`Vect Nat 4`
-
  * {anchorTerm misc}`Row []`
  * {anchorTerm misc}`Row [⟨"price", .int⟩]`
- * {anchorTerm misc}`Row peak`
  * {anchorTerm misc}`HasCol [⟨"price", .int⟩, ⟨"price", .int⟩] "price" .int`
+
+What happens to the code in this chapter if the order of the {kw}`apply` alternatives in the definition of {kw}`has_col` and {kw}`subschema` is reversed? Why?

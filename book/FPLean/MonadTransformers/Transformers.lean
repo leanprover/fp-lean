@@ -11,6 +11,9 @@ set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Examples.MonadTransformers.Defs"
 
 #doc (Manual) "A Monad Construction Kit" =>
+%%%
+tag := "monad-construction-kit"
+%%%
 
 {anchorName m}`ReaderT` is far from the only useful monad transformer.
 This section describes a number of additional transformers.

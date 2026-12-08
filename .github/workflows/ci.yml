@@ -34,6 +34,20 @@ jobs:
         with:
           persist-credentials: false
 
+      # The book links to the version of the Lean reference manual that
+      # matches the Lean release that the examples use.
+      - name: Check the reference manual version
+        run: |
+          toolchain=$(tr -d '[:space:]' < examples/lean-toolchain)
+          version=${toolchain##*:}
+          version=${version#v}
+          expected="https://lean-lang.org/doc/reference/$version/"
+          actual=$(jq -r '.sources.manual.root' book/verso-sources.json)
+          if [ "$actual" != "$expected" ]; then
+            echo "::error file=book/verso-sources.json::The reference manual root is $actual, but examples/lean-toolchain ($toolchain) calls for $expected"
+            exit 1
+          fi
+
       # The book runs a Python interpreter during the build and shows its
       # output, so the version is pinned to keep that output stable.
       - name: Setup Python
