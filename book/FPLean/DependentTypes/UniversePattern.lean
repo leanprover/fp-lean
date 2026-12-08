@@ -278,16 +278,16 @@ Finding the sum of the {anchorName sundries}`Nat`s in a list can be done with {a
 
 With {anchorName foldrSum}`foldr`, the higher-order functions can be created as follows:
 ```anchor FiniteFunctionArr
-    | .arr t1 t2 =>
-      let args := t1.enumerate
-      let base :=
-        results.map fun r =>
-          fun _ => r
-      args.foldr
-        (fun arg rest =>
-          (t2.functions rest).map fun more =>
-            fun f => more (f arg) f)
-        base
+| .arr t1 t2 =>
+  let args := t1.enumerate
+  let base :=
+    results.map fun r =>
+      fun _ => r
+  args.foldr
+    (fun arg rest =>
+      (t2.functions rest).map fun more =>
+        fun f => more (f arg) f)
+    base
 ```
 The complete definition of {anchorName FiniteFunctions}`Finite.functions` is:
 ```anchor FiniteFunctions
@@ -308,16 +308,16 @@ def Finite.functions
   f1s.map fun f =>
     fun (x, y) =>
       f x y
-    | .arr t1 t2 =>
-      let args := t1.enumerate
-      let base :=
-        results.map fun r =>
-          fun _ => r
-      args.foldr
-        (fun arg rest =>
-          (t2.functions rest).map fun more =>
-            fun f => more (f arg) f)
-        base
+| .arr t1 t2 =>
+  let args := t1.enumerate
+  let base :=
+    results.map fun r =>
+      fun _ => r
+  args.foldr
+    (fun arg rest =>
+      (t2.functions rest).map fun more =>
+        fun f => more (f arg) f)
+    base
 ```
 
 
@@ -331,16 +331,16 @@ mutual
 ```
 and right after the definition of {anchorName FiniteFunctions}`Finite.functions` is the {kw}`end` keyword:
 ```anchor MutualEnd
-    | .arr t1 t2 =>
-      let args := t1.enumerate
-      let base :=
-        results.map fun r =>
-          fun _ => r
-      args.foldr
-        (fun arg rest =>
-          (t2.functions rest).map fun more =>
-            fun f => more (f arg) f)
-        base
+| .arr t1 t2 =>
+  let args := t1.enumerate
+  let base :=
+    results.map fun r =>
+      fun _ => r
+  args.foldr
+    (fun arg rest =>
+      (t2.functions rest).map fun more =>
+        fun f => more (f arg) f)
+    base
 end
 ```
 
