@@ -148,42 +148,42 @@ mutual
 
   -- ANCHOR: FiniteFunctions
 -- ANCHOR: FiniteFunctionSigStart
-def Finite.functions
-    (t : Finite)
-    (results : List α) : List (t.asType → α) :=
-  match t with
+  def Finite.functions
+      (t : Finite)
+      (results : List α) : List (t.asType → α) :=
+    match t with
   -- ANCHOR_END: FiniteFunctionSigStart
   -- ANCHOR: FiniteFunctionUnit
-| .unit =>
-  results.map fun r =>
-    fun () => r
+    | .unit =>
+      results.map fun r =>
+        fun () => r
   -- ANCHOR_END: FiniteFunctionUnit
   -- ANCHOR: FiniteFunctionBool
-| .bool =>
-  (results.product results).map fun (r1, r2) =>
-    fun
-      | true => r1
-      | false => r2
+    | .bool =>
+      (results.product results).map fun (r1, r2) =>
+        fun
+          | true => r1
+          | false => r2
   -- ANCHOR_END: FiniteFunctionBool
   -- ANCHOR: FiniteFunctionPair
-| .pair t1 t2 =>
-  let f1s := t1.functions <| t2.functions results
-  f1s.map fun f =>
-    fun (x, y) =>
-      f x y
+    | .pair t1 t2 =>
+      let f1s := t1.functions <| t2.functions results
+      f1s.map fun f =>
+        fun (x, y) =>
+          f x y
   -- ANCHOR_END: FiniteFunctionPair
   -- ANCHOR: MutualEnd
 -- ANCHOR: FiniteFunctionArr
-| .arr t1 t2 =>
-  let args := t1.enumerate
-  let base :=
-    results.map fun r =>
-      fun _ => r
-  args.foldr
-    (fun arg rest =>
-      (t2.functions rest).map fun more =>
-        fun f => more (f arg) f)
-    base
+    | .arr t1 t2 =>
+      let args := t1.enumerate
+      let base :=
+        results.map fun r =>
+          fun _ => r
+      args.foldr
+        (fun arg rest =>
+          (t2.functions rest).map fun more =>
+            fun f => more (f arg) f)
+        base
   -- ANCHOR_END: FiniteFunctions
   -- ANCHOR_END: FiniteFunctionArr
 end

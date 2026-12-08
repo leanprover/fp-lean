@@ -213,36 +213,36 @@ Because each row of the table could select any of $`n` possible outputs, there a
 
 Once again, generating the functions from a finite type to some list of values is recursive on the code that describes the finite type:
 ```anchor FiniteFunctionSigStart
-def Finite.functions
-    (t : Finite)
-    (results : List α) : List (t.asType → α) :=
-  match t with
+  def Finite.functions
+      (t : Finite)
+      (results : List α) : List (t.asType → α) :=
+    match t with
 ```
 
 The table for functions from {anchorName Finite}`Unit` contains one row, because the function can't pick different results based on which input it is provided.
 This means that one function is generated for each potential input.
 ```anchor FiniteFunctionUnit
-| .unit =>
-  results.map fun r =>
-    fun () => r
+    | .unit =>
+      results.map fun r =>
+        fun () => r
 ```
 There are $`n^2` functions from {anchorName sundries}`Bool` when there are $`n` result values, because each individual function of type {anchorTerm sundries}`Bool → α` uses the {anchorName sundries}`Bool` to select between two particular {anchorName sundries}`α`s:
 ```anchor FiniteFunctionBool
-| .bool =>
-  (results.product results).map fun (r1, r2) =>
-    fun
-      | true => r1
-      | false => r2
+    | .bool =>
+      (results.product results).map fun (r1, r2) =>
+        fun
+          | true => r1
+          | false => r2
 ```
 Generating the functions from pairs can be achieved by taking advantage of currying.
 A function from a pair can be transformed into a function that takes the first element of the pair and returns a function that's waiting for the second element of the pair.
 Doing this allows {anchorName FiniteFunctionSigStart}`Finite.functions` to be used recursively in this case:
 ```anchor FiniteFunctionPair
-| .pair t1 t2 =>
-  let f1s := t1.functions <| t2.functions results
-  f1s.map fun f =>
-    fun (x, y) =>
-      f x y
+    | .pair t1 t2 =>
+      let f1s := t1.functions <| t2.functions results
+      f1s.map fun f =>
+        fun (x, y) =>
+          f x y
 ```
 
 Generating higher-order functions is a bit of a brain bender.
@@ -278,46 +278,46 @@ Finding the sum of the {anchorName sundries}`Nat`s in a list can be done with {a
 
 With {anchorName foldrSum}`foldr`, the higher-order functions can be created as follows:
 ```anchor FiniteFunctionArr
-| .arr t1 t2 =>
-  let args := t1.enumerate
-  let base :=
-    results.map fun r =>
-      fun _ => r
-  args.foldr
-    (fun arg rest =>
-      (t2.functions rest).map fun more =>
-        fun f => more (f arg) f)
-    base
+    | .arr t1 t2 =>
+      let args := t1.enumerate
+      let base :=
+        results.map fun r =>
+          fun _ => r
+      args.foldr
+        (fun arg rest =>
+          (t2.functions rest).map fun more =>
+            fun f => more (f arg) f)
+        base
 ```
 The complete definition of {anchorName FiniteFunctions}`Finite.functions` is:
 ```anchor FiniteFunctions
-def Finite.functions
-    (t : Finite)
-    (results : List α) : List (t.asType → α) :=
-  match t with
-| .unit =>
-  results.map fun r =>
-    fun () => r
-| .bool =>
-  (results.product results).map fun (r1, r2) =>
-    fun
-      | true => r1
-      | false => r2
-| .pair t1 t2 =>
-  let f1s := t1.functions <| t2.functions results
-  f1s.map fun f =>
-    fun (x, y) =>
-      f x y
-| .arr t1 t2 =>
-  let args := t1.enumerate
-  let base :=
-    results.map fun r =>
-      fun _ => r
-  args.foldr
-    (fun arg rest =>
-      (t2.functions rest).map fun more =>
-        fun f => more (f arg) f)
-    base
+  def Finite.functions
+      (t : Finite)
+      (results : List α) : List (t.asType → α) :=
+    match t with
+    | .unit =>
+      results.map fun r =>
+        fun () => r
+    | .bool =>
+      (results.product results).map fun (r1, r2) =>
+        fun
+          | true => r1
+          | false => r2
+    | .pair t1 t2 =>
+      let f1s := t1.functions <| t2.functions results
+      f1s.map fun f =>
+        fun (x, y) =>
+          f x y
+    | .arr t1 t2 =>
+      let args := t1.enumerate
+      let base :=
+        results.map fun r =>
+          fun _ => r
+      args.foldr
+        (fun arg rest =>
+          (t2.functions rest).map fun more =>
+            fun f => more (f arg) f)
+        base
 ```
 
 
@@ -331,16 +331,16 @@ mutual
 ```
 and right after the definition of {anchorName FiniteFunctions}`Finite.functions` is the {kw}`end` keyword:
 ```anchor MutualEnd
-| .arr t1 t2 =>
-  let args := t1.enumerate
-  let base :=
-    results.map fun r =>
-      fun _ => r
-  args.foldr
-    (fun arg rest =>
-      (t2.functions rest).map fun more =>
-        fun f => more (f arg) f)
-    base
+    | .arr t1 t2 =>
+      let args := t1.enumerate
+      let base :=
+        results.map fun r =>
+          fun _ => r
+      args.foldr
+        (fun arg rest =>
+          (t2.functions rest).map fun more =>
+            fun f => more (f arg) f)
+        base
 end
 ```
 
