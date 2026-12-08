@@ -162,7 +162,7 @@ If the user responds with {lit}`David`, a session of interaction with the progra
 ```interaction helloName "hello-name" -showCommand
 { command := "lean", args := #["--run", "HelloName.lean"],
   script := #[
-    .expect "How would you like to be addressed?",
+    .expect "How would you like to be addressed?" 3000,
     .send "David",
     .expect "Hello, David!",
     .exitCode 0] }

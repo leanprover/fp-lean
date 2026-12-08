@@ -421,7 +421,8 @@ theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
 ```
 
 To reveal what's going on behind the scenes, the {kw}`apply` and {kw}`exact` tactics can be used to indicate exactly which constructor is being applied.
-The {kw}`apply` tactic solves the current goal by applying a function or constructor whose return type matches, creating new goals for each argument that was not provided, while {kw}`exact` fails if any new goals would be needed:
+The {kw}`apply` tactic, which was first introduced in {ref "subschemas"}[the typed query example], solves the current goal by applying a function or constructor whose return type matches, creating new goals for each argument that was not provided.
+The {kw}`exact` tactic is similar, but it fails if any new goals would be needed:
 
 ```anchor le_succ_of_le_apply
 theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
@@ -438,7 +439,8 @@ theorem Nat.le_succ_of_le (h : n ≤ m) : n ≤ m + 1:= by
   induction h <;> repeat (first | constructor | assumption)
 ```
 In this short tactic script, both goals introduced by {kw}`induction` are addressed using {anchorTerm le_succ_of_le_golf}`repeat (first | constructor | assumption)`.
-The tactic {lit}`first | T1 | T2 | ... | Tn` means to use try {lit}`T1` through {lit}`Tn` in order, using the first tactic that succeeds.
+The tactic {lit}`first | T1 | T2 | ... | Tn` means to try {lit}`T1` through {lit}`Tn` in order, using the first tactic that succeeds.
+{margin}[{kw}`first` is also described in the {ref "subschemas"}[typed query example].]
 In other words, {anchorTerm le_succ_of_le_golf}`repeat (first | constructor | assumption)` applies constructors as long as it can, and then attempts to solve the goal using an assumption.
 
 The proof can be shortened even further by using {tactic}`grind`, which includes a solver for linear arithmetic:
