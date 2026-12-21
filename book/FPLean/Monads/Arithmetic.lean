@@ -604,7 +604,7 @@ def Reader.pure (x : α) : Reader ρ α := fun _ => x
 :::
 
 
-On the other hand, {anchorName MonadContract}`bind` is a bit tricker.
+On the other hand, {anchorName MonadContract}`bind` is a bit trickier.
 Its type is {anchorTerm readerBindType}`Reader ρ α → (α → Reader ρ β) → Reader ρ β`.
 This type can be easier to understand by unfolding the definition of {anchorName Reader}`Reader`, which yields {anchorTerm readerBindTypeEval}`(ρ → α) → (α → ρ → β) → (ρ → β)`.
 It should take an environment-accepting function as its first argument, while the second argument should transform the result of the environment-accepting function into yet another environment-accepting function.
