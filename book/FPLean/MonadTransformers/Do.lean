@@ -176,7 +176,7 @@ Running it with no arguments and typing the name {lit}`David` yields the same re
 ```interaction «early-return» "early-return"
 { command := "lean", args := #["--run", "EarlyReturn.lean"],
   script := #[
-    .expect "How would you like to be addressed?",
+    .expect "How would you like to be addressed?" 3000,
     .send "David",
     .expect "Hello, David!",
     .exitCode 0] }
@@ -191,7 +191,7 @@ Providing the name as a command-line argument instead of an answer causes an err
 ```interaction «early-return» "early-return"
 { command := "lean", args := #["--run", "EarlyReturn.lean", "David"],
   script := #[
-    .expect "Expected no arguments, but got 1",
+    .expect "Expected no arguments, but got 1" 3000,
     .exitCode 1] }
 ---
 $ lean --run EarlyReturn.lean David
@@ -202,7 +202,7 @@ And providing no name causes the other error:
 ```interaction «early-return» "early-return"
 { command := "lean", args := #["--run", "EarlyReturn.lean"],
   script := #[
-    .expect "How would you like to be addressed?",
+    .expect "How would you like to be addressed?" 3000,
     .send "",
     .expect "No name provided",
     .exitCode 1] }
