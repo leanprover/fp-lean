@@ -188,6 +188,10 @@ inductive HasCol : Schema → String → DBType → Type where
 example : HasCol peak "elevation" .int := .there (.there .here)
 -- ANCHOR_END: peakElevationInt
 
+-- ANCHOR: hasColMacro
+macro "has_col" : tactic =>
+  `(tactic| repeat first | apply HasCol.here | apply HasCol.there)
+-- ANCHOR_END: hasColMacro
 
 -- ANCHOR: Rowget
 def Row.get (row : Row s) (col : HasCol s n t) : t.asType :=
@@ -196,7 +200,6 @@ def Row.get (row : Row s) (col : HasCol s n t) : t.asType :=
   | _::_::_, .here, (v, _) => v
   | _::_::_, .there next, (_, r) => get r next
 -- ANCHOR_END: Rowget
-
 
 
 -- ANCHOR: Subschema
@@ -208,13 +211,24 @@ inductive Subschema : Schema → Schema → Type where
       Subschema (⟨n, t⟩ :: smaller) bigger
 -- ANCHOR_END: Subschema
 
+-- ANCHOR: subschemaMacro
+macro "subschema" : tactic =>
+  `(tactic|
+    repeat
+      first
+        | apply Subschema.nil
+        | apply Subschema.cons
+        | apply HasCol.here
+        | apply HasCol.there)
+-- ANCHOR_END: subschemaMacro
+
 -- ANCHOR: SubschemaNames
 example := @Subschema.nil
 example := @Subschema.cons
 example := @HasCol.there
 example := @HasCol.here
 example := HasCol peak "location" DBType.string
-example := Subschema peak []
+example := Subschema [] peak
 -- ANCHOR_END: SubschemaNames
 
 -- ANCHOR: travelDiary
@@ -267,8 +281,13 @@ example : Subschema [⟨"location", .string⟩] peak := by
 -- ANCHOR_END: notDone2
 
 
-/-- error:
-unsolved goals
+/--
+warning: Tactic `constructor` applied constructor `HasCol.here`, but `HasCol.there` also matches the goal.
+
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+---
+error: unsolved goals
 case a
 ⊢ Subschema [] peak
 -/
@@ -282,7 +301,13 @@ example : Subschema [⟨"location", .string⟩] peak := by
 
 
 
+/--
+warning: Tactic `constructor` applied constructor `HasCol.here`, but `HasCol.there` also matches the goal.
 
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+-/
+#check_msgs in
 -- ANCHOR: notDone4
 example : Subschema [⟨"location", .string⟩] peak := by
   constructor
@@ -298,16 +323,51 @@ example : Subschema [⟨"location", .string⟩] peak :=
 -- ANCHOR_END: notDone5
 
 
+/--
+warning: Tactic `constructor` applied constructor `HasCol.here`, but `HasCol.there` also matches the goal.
+
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+-/
+#check_msgs in
 -- ANCHOR: notDone6
 example : Subschema [⟨"location", .string⟩] peak := by repeat constructor
 -- ANCHOR_END: notDone6
 
+-- ANCHOR: notDone7
+example : Subschema [⟨"location", .string⟩] peak := by
+  repeat
+    first
+      | apply Subschema.nil
+      | apply Subschema.cons
+      | apply HasCol.here
+      | apply HasCol.there
+-- ANCHOR_END: notDone7
+
 
 -- ANCHOR: subschemata
-example : Subschema travelDiary peak := by repeat constructor
+example : Subschema travelDiary peak := by
+  repeat
+    first
+      | apply Subschema.nil
+      | apply Subschema.cons
+      | apply HasCol.here
+      | apply HasCol.there
 
-example : Subschema travelDiary waterfall := by repeat constructor
+example : Subschema travelDiary waterfall := by
+  repeat
+    first
+      | apply Subschema.nil
+      | apply Subschema.cons
+      | apply HasCol.here
+      | apply HasCol.there
 -- ANCHOR_END: subschemata
+
+-- ANCHOR: subschemataTactics
+example : Subschema travelDiary peak := by subschema
+
+example : Subschema travelDiary waterfall := by subschema
+-- ANCHOR_END: subschemataTactics
 
 
 -- ANCHOR: SubschemaAdd
@@ -352,13 +412,13 @@ inductive DBExpr (s : Schema) : DBType → Type where
 namespace Fake
 -- ANCHOR: tallDk
 def tallInDenmark : DBExpr peak .bool :=
-  .and (.lt (.const 1000) (.col "elevation" (by repeat constructor)))
-       (.eq (.col "location" (by repeat constructor)) (.const "Denmark"))
+  .and (.lt (.const 1000) (.col "elevation" (by has_col)))
+       (.eq (.col "location" (by has_col)) (.const "Denmark"))
 -- ANCHOR_END: tallDk
 end Fake
 
 -- ANCHOR: cBang
-macro "c!" n:term : term => `(DBExpr.col $n (by repeat constructor))
+macro "c!" n:term : term => `(DBExpr.col $n (by has_col))
 -- ANCHOR_END: cBang
 
 -- ANCHOR: tallDkBetter
@@ -536,7 +596,7 @@ open Query in
 def example1 :=
   table mountainDiary |>.select
   (.lt (.const 500) (c! "elevation")) |>.project
-  [⟨"elevation", .int⟩] (by repeat constructor)
+  [⟨"elevation", .int⟩] (by subschema)
 -- ANCHOR_END: Query1
 
 
@@ -556,7 +616,7 @@ def example2 :=
   mountain.product waterfall (by decide)
     |>.select (.eq (c! "mountain.location") (c! "waterfall.location"))
     |>.project [⟨"mountain.name", .string⟩, ⟨"waterfall.name", .string⟩]
-      (by repeat constructor)
+      (by subschema)
 -- ANCHOR_END: Query2
 
 
@@ -575,15 +635,6 @@ namespace Ooops
 discarding
 /--
 error: unsolved goals
-mountains : Query (List.map (fun c => { name := "mountain" ++ "." ++ c.name, contains := c.contains }) peak) :=
-  prefixWith "mountain" (table mountainDiary)
-waterfalls : Query (List.map (fun c => { name := "waterfall" ++ "." ++ c.name, contains := c.contains }) waterfall) :=
-  prefixWith "waterfall" (table waterfallDiary)
-⊢ disjoint ["mountain.name", "mountain.location", "mountain.elevation", "mountain.lastVisited"]
-      ["waterfall.name", "waterfall.location", "waterfall.lastVisited"] =
-    true
----
-error: unsolved goals
 mountains : Query (List.map (fun c => { name := "mountain" ++ "." ++ c.name, contains := c.contains }) peak) := ⋯
 waterfalls : Query (List.map (fun c => { name := "waterfall" ++ "." ++ c.name, contains := c.contains }) waterfall) := ⋯
 ⊢ HasCol (List.map (fun c => { name := "waterfall" ++ "." ++ c.name, contains := c.contains }) []) "location" ?m.31
@@ -594,10 +645,10 @@ open Query in
 def example2 :=
   let mountains := table mountainDiary |>.prefixWith "mountain"
   let waterfalls := table waterfallDiary |>.prefixWith "waterfall"
-  mountains.product waterfalls (by simp)
+  mountains.product waterfalls (by decide)
     |>.select (.eq (c! "location") (c! "waterfall.location"))
     |>.project [⟨"mountain.name", .string⟩, ⟨"waterfall.name", .string⟩]
-      (by repeat constructor)
+      (by subschema)
 -- ANCHOR_END: QueryOops1
 stop discarding
 
@@ -636,16 +687,80 @@ def example2 :=
   mountains.product waterfalls (by decide)
     |>.select (.eq (c! "mountain.location") (c! "waterfall.location"))
     |>.project [⟨"mountain.name", .string⟩, ⟨"waterfall.name", .string⟩]
-      (by repeat constructor)
+      (by subschema)
 -- ANCHOR_END: QueryOops2
 end Ooops
 
+/--
+warning: Tactic `constructor` applied constructor `Nat.zero`, but `Nat.succ` also matches the goal.
+
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+---
+info: 0
+-/
+#check_msgs in
 #eval (by repeat constructor : Nat)
+/--
+warning: Tactic `constructor` applied constructor `List.nil`, but `List.cons` also matches the goal.
+
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+---
+info: []
+-/
+#check_msgs in
 #eval (by repeat constructor : List Nat)
+/--
+warning: Tactic `constructor` applied constructor `Nat.zero`, but `Nat.succ` also matches the goal.
+
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+---
+warning: Tactic `constructor` applied constructor `Nat.zero`, but `Nat.succ` also matches the goal.
+
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+---
+warning: Tactic `constructor` applied constructor `Nat.zero`, but `Nat.succ` also matches the goal.
+
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+---
+warning: Tactic `constructor` applied constructor `Nat.zero`, but `Nat.succ` also matches the goal.
+
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+---
+info: Vect.cons 0 (Vect.cons 0 (Vect.cons 0 (Vect.cons 0 (Vect.nil))))
+-/
+#check_msgs in
 #eval (by repeat constructor : Vect Nat 4)
+/--
+warning: Tactic `constructor` applied constructor `Int.ofNat`, but `Int.negSucc` also matches the goal.
+
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+---
+warning: Tactic `constructor` applied constructor `Nat.zero`, but `Nat.succ` also matches the goal.
+
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+---
+info: 0
+-/
+#check_msgs in
 #eval (by repeat constructor : Row [⟨"price", .int⟩])
---#eval (by repeat constructor : Row peak)
-deriving instance Repr for HasCol
+
+/--
+warning: Tactic `constructor` applied constructor `HasCol.here`, but `HasCol.there` also matches the goal.
+
+Hint: Use `constructor!` to apply the first matching constructor without this warning:
+  [apply] constructor!
+---
+info: HasCol.here
+-/
+#check_msgs in
 #eval (by repeat constructor : HasCol [⟨"price", .int⟩, ⟨"price", .int⟩] "price" .int)
 
 

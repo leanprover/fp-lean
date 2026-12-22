@@ -21,6 +21,9 @@ set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Examples.TODO"
 
 #doc (Manual) "Programming, Proving, and Performance" =>
+%%%
+tag := "programming-proving-performance"
+%%%
 
 This chapter is about programming.
 Programs need to compute the correct result, but they also need to do so efficiently.

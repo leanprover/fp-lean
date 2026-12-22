@@ -12,6 +12,7 @@ set_option verso.exampleModule "Examples.Intro"
 
 #doc (Manual) "Introduction" =>
 %%%
+tag := "introduction"
 htmlSplit := .never
 number := false
 %%%

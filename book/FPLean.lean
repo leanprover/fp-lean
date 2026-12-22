@@ -29,9 +29,9 @@ def versionString : RoleExpander
 
 
 #doc (Manual) "Functional Programming in Lean" =>
-
 %%%
 authors := ["David Thrane Christiansen"]
+tag := "fp-lean"
 %%%
 
 

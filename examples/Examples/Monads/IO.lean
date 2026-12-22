@@ -107,7 +107,7 @@ fun ε α => EST ε IO.RealWorld α
 -- ANCHOR_END: printEIO
 
 -- ANCHOR: VoidSigma
-example {σ} := Void σ
+example {σ} := ST.Internal.Void σ
 -- ANCHOR_END: VoidSigma
 
 -- ANCHOR: RealWorld
@@ -117,7 +117,7 @@ example := IO.RealWorld
 
 /-- info:
 def EST : Type → Type → Type → Type :=
-fun ε σ α => Void σ → EST.Out ε σ α
+fun ε σ α => ST.Internal.Void σ → EST.Out ε σ α
 -/
 #check_msgs in
 -- ANCHOR: printEStateM
@@ -129,8 +129,8 @@ fun ε σ α => Void σ → EST.Out ε σ α
 inductive EST.Out : Type → Type → Type → Type
 number of parameters: 3
 constructors:
-EST.Out.ok : {ε σ α : Type} → α → Void σ → EST.Out ε σ α
-EST.Out.error : {ε σ α : Type} → ε → Void σ → EST.Out ε σ α
+EST.Out.ok : {ε σ α : Type} → α → ST.Internal.Void σ → EST.Out ε σ α
+EST.Out.error : {ε σ α : Type} → ε → ST.Internal.Void σ → EST.Out ε σ α
 -/
 #check_msgs in
 -- ANCHOR: printEStateMResult

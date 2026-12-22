@@ -12,6 +12,7 @@ set_option verso.exampleModule "Examples.TODO"
 
 #doc (Manual) "Acknowledgments" =>
 %%%
+tag := "acknowledgments"
 number := false
 %%%
 
