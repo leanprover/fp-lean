@@ -122,10 +122,10 @@ It is defined using another type, {anchorName printEStateMResult}`EST.Out`:
 ```
 ```anchorInfo printEStateM
 def EST : Type → Type → Type → Type :=
-fun ε σ α => Void σ → EST.Out ε σ α
+fun ε σ α => ST.Internal.Void σ → EST.Out ε σ α
 ```
 In other words, a program with type {anchorTerm EStateMNames}`EST ε σ α` is a function that accepts an initial state of type {anchorName EStateMNames}`σ` and returns an {anchorTerm EStateMNames}`EST.Out ε σ α`.
-The state is wrapped in the type {anchorName VoidSigma}`Void`, which is an internal primitive that causes a value to be erased from compiled code; {anchorTerm VoidSigma}`Void σ` has the same representation as {anchorName save (module:=Examples.Monads)}`Unit`.
+The state is wrapped in the type {anchorName VoidSigma}`ST.Internal.Void`, which is an internal primitive that causes a value to be erased from compiled code; {anchorTerm VoidSigma}`ST.Internal.Void σ` has the same representation as {anchorName save (module:=Examples.Monads)}`Unit`.
 
 {anchorName EStateMNames}`EST.Out` is very much like the definition of {anchorName names}`Except`, with one constructor that indicates a successful termination and one constructor that indicates an error:
 ```anchor printEStateMResult
@@ -135,8 +135,8 @@ The state is wrapped in the type {anchorName VoidSigma}`Void`, which is an inter
 inductive EST.Out : Type → Type → Type → Type
 number of parameters: 3
 constructors:
-EST.Out.ok : {ε σ α : Type} → α → Void σ → EST.Out ε σ α
-EST.Out.error : {ε σ α : Type} → ε → Void σ → EST.Out ε σ α
+EST.Out.ok : {ε σ α : Type} → α → ST.Internal.Void σ → EST.Out ε σ α
+EST.Out.error : {ε σ α : Type} → ε → ST.Internal.Void σ → EST.Out ε σ α
 ```
 Just like {anchorTerm Except (module:=Examples.Monads)}`Except ε α`, the {anchorName names (show := ok)}`EST.Out.ok` constructor includes a result of type {anchorName Except (module:=Examples.Monads)}`α`, and the {anchorName names (show := error)}`EST.Out.error` constructor includes an exception of type {anchorName Except (module:=Examples.Monads)}`ε`.
 Unlike {anchorName names}`Except`, both constructors have an additional state field that includes the final state of the computation.
@@ -176,4 +176,4 @@ In {anchorName names}`IO`, {anchorName names}`pure` returns the world unchanged,
 
 Because the entire universe doesn't fit in a computer's memory, the world being passed around is just a representation.
 So long as world tokens are not re-used, the representation is safe.
-The type {anchorTerm RealWorld}`IO.RealWorld` is a trivial primitive type that does not need any representation at all, because it is only used inside of {anchorName VoidSigma}`Void`.
+The type {anchorTerm RealWorld}`IO.RealWorld` is a trivial primitive type that does not need any representation at all, because it is only used inside of {anchorName VoidSigma}`ST.Internal.Void`.
